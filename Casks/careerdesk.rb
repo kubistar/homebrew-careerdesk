@@ -10,7 +10,7 @@ cask "careerdesk" do
   desc "Job-hunting desktop app: postings, company analysis, experiences, interviews"
   homepage "https://github.com/kubistar/careerdesk"
 
-  depends_on macos: ">= :monterey"
+  depends_on macos: :monterey
 
   app "CareerDesk.app"
 
