@@ -1,0 +1,40 @@
+name: check
+
+# cask 를 실제 맥에서 설치·제거해 본다.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: tap 연결
+        run: |
+          brew tap-new --no-git local/careerdesk >/dev/null
+          mkdir -p "$(brew --repository local/careerdesk)/Casks"
+          cp Casks/careerdesk.rb "$(brew --repository local/careerdesk)/Casks/"
+      - name: 문법·규칙 검사
+        run: brew style --cask local/careerdesk/careerdesk
+      - name: 설치
+        run: brew install --cask local/careerdesk/careerdesk
+      - name: 설치 확인
+        run: |
+          test -d /Applications/CareerDesk.app
+          defaults read /Applications/CareerDesk.app/Contents/Info.plist CFBundleShortVersionString
+          codesign -dv /Applications/CareerDesk.app 2>&1 | head -5 || true
+          file /Applications/CareerDesk.app/Contents/MacOS/CareerDesk
+      - name: 제거
+        run: brew uninstall --cask local/careerdesk/careerdesk && test ! -d /Applications/CareerDesk.app
